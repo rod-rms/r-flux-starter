@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Poppins", system-ui, sans-serif;
+  --font-sans: "Poppins", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Paleta extraída do Brandbook RCELL 2025 (seção "Cores", pág. 70-74):
+     vermelho principal como cor de destaque, cinza/branco como base neutra,
+     e a roda de cores secundárias usada nas categorias de produto. */
+  --color-ink: #171717;
+  --color-ink-soft: #52525b;
+  --color-ink-faint: #8a8a8e;
+
+  --color-paper: #f7f7f7;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #efefef;
+  --color-line: #e2e2e2;
+  --color-line-strong: #cfcfcf;
+
+  /* Vermelho RCELL (cor principal da marca) */
+  --color-signal: #f83818;
+  --color-signal-soft: #fdece7;
+  --color-signal-strong: #c62d10;
+
+  --color-amber: #b8860b;
+  --color-amber-soft: #fbf1de;
+
+  /* Verde da roda de cores secundárias RCELL (categoria Eletroportáteis) */
+  --color-green: #12915d;
+  --color-green-soft: #e3f7ee;
+
+  --color-red: #f83818;
+  --color-red-soft: #fdece7;
+
+  /* Roxo da roda de cores secundárias RCELL (categoria Eletrônicos) */
+  --color-violet: #5840b0;
+  --color-violet-soft: #eeeafb;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background-color: var(--color-signal-soft);
+  color: var(--color-signal-strong);
+}
+
+/* Scrollbars discretos, para não competir com o canvas do diagrama */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-line-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+@keyframes fluxPulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.animate-flux-pulse {
+  animation: fluxPulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-flux-pulse {
+    animation: none;
+  }
+}
