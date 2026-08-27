@@ -1,19 +1,79 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useProjetoStore } from '../store/useProjetoStore'
+import { useAuth } from '../contexts/AuthContext'
 
 const PAPEIS = ['Analista de Processos', 'Especialista da área', 'Dono do processo', 'Administrador']
 
 export default function Login() {
-  const entrar = useProjetoStore((s) => s.entrar)
+  const { entrar, cadastrar, entrarComoConvidado, recuperarSenha, session, carregando, ehConvidado } = useAuth()
   const navegar = useNavigate()
+  const [modo, setModo] = useState<'entrar' | 'cadastrar'>('entrar')
   const [nome, setNome] = useState('')
   const [papel, setPapel] = useState(PAPEIS[0])
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [mostrarRecuperacao, setMostrarRecuperacao] = useState(false)
+  const [emailRecuperacao, setEmailRecuperacao] = useState('')
 
-  function handleSubmit(e: React.FormEvent) {
+  useEffect(() => {
+    if (!carregando && session) navegar('/projetos', { replace: true })
+  }, [carregando, session, navegar])
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    entrar(nome.trim() || 'Analista convidado', papel)
-    navegar('/projetos')
+    setErro(null)
+    setAviso(null)
+    setEnviando(true)
+    try {
+      if (modo === 'entrar') {
+        const { erro } = await entrar(email, senha)
+        if (erro) return setErro(erro)
+        navegar('/projetos', { replace: true })
+      } else {
+        const { erro, confirmarEmail } = await cadastrar(email, senha, nome.trim() || 'Analista convidado', papel)
+        if (erro) return setErro(erro)
+        if (confirmarEmail) {
+          setAviso('Cadastro criado. Confirme o e-mail enviado para concluir o acesso.')
+          setModo('entrar')
+          return
+        }
+        navegar('/projetos', { replace: true })
+      }
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function handleRecuperarSenha(e: React.FormEvent) {
+    e.preventDefault()
+    setErro(null)
+    setAviso(null)
+    setEnviando(true)
+    try {
+      const { erro } = await recuperarSenha(emailRecuperacao)
+      if (erro) return setErro(erro)
+      setAviso('Se este e-mail estiver cadastrado, você receberá um link para redefinir a senha.')
+      setMostrarRecuperacao(false)
+      setEmailRecuperacao('')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function handleConvidado() {
+    setErro(null)
+    setAviso(null)
+    setEnviando(true)
+    try {
+      const { erro } = await entrarComoConvidado()
+      if (erro) return setErro(erro)
+      navegar('/projetos', { replace: true })
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -42,43 +102,177 @@ export default function Login() {
             <LogoMarca escura />
             R-FLUX
           </div>
-          <h1 className="font-display text-xl font-semibold text-ink">Entrar no projeto</h1>
+          <h1 className="font-display text-xl font-semibold text-ink">
+            {modo === 'entrar' ? 'Entrar no projeto' : 'Criar sua conta'}
+          </h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Ambiente de demonstração: informe seu nome e papel para continuar. Não é necessária senha.
+            {modo === 'entrar'
+              ? 'Acesse com seu e-mail e senha para continuar.'
+              : 'Informe seu nome, papel no projeto e credenciais de acesso.'}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-ink">Nome</label>
-              <input
-                autoFocus
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                placeholder="Ex.: Ana Ferreira"
-                className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal-soft"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-ink">Papel no projeto</label>
-              <select
-                value={papel}
-                onChange={(e) => setPapel(e.target.value)}
-                className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal-soft"
+          <div className="mt-5 inline-flex rounded-lg border border-line p-0.5">
+            {(['entrar', 'cadastrar'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                disabled={m === 'cadastrar'}
+                title={m === 'cadastrar' ? 'Criação de novas contas está temporariamente suspensa.' : undefined}
+                onClick={() => {
+                  if (m === 'cadastrar') return
+                  setModo(m)
+                  setErro(null)
+                  setAviso(null)
+                }}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  m === 'cadastrar'
+                    ? 'cursor-not-allowed text-ink-faint'
+                    : modo === m
+                      ? 'bg-signal text-white'
+                      : 'text-ink-soft hover:text-ink'
+                }`}
               >
-                {PAPEIS.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="submit"
-              className="mt-2 w-full rounded-lg bg-signal px-4 py-2.5 text-sm font-medium text-white transition hover:bg-signal-strong"
-            >
-              Entrar
-            </button>
-          </form>
+                {m === 'entrar' ? 'Entrar' : 'Criar conta'}
+              </button>
+            ))}
+          </div>
+
+          {mostrarRecuperacao ? (
+            <form onSubmit={handleRecuperarSenha} className="mt-6 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-ink">E-mail cadastrado</label>
+                <input
+                  type="email"
+                  required
+                  value={emailRecuperacao}
+                  onChange={(e) => setEmailRecuperacao(e.target.value)}
+                  placeholder="voce@empresa.com"
+                  className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal-soft"
+                />
+              </div>
+              {erro && <p className="rounded-lg bg-signal-soft px-3 py-2 text-sm text-signal-strong">{erro}</p>}
+              {aviso && <p className="rounded-lg border border-line px-3 py-2 text-sm text-ink-soft">{aviso}</p>}
+              <div className="flex gap-3">
+                <button
+                  type="submit"
+                  disabled={enviando}
+                  className="mt-2 flex-1 rounded-lg bg-signal px-4 py-2.5 text-sm font-medium text-white transition hover:bg-signal-strong disabled:opacity-60"
+                >
+                  {enviando ? 'Aguarde...' : 'Enviar link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMostrarRecuperacao(false)
+                    setErro(null)
+                    setAviso(null)
+                  }}
+                  className="mt-2 rounded-lg border border-line px-4 py-2.5 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink"
+                >
+                  Voltar
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {modo === 'cadastrar' && (
+                <>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-ink">Nome</label>
+                    <input
+                      autoFocus
+                      value={nome}
+                      onChange={(e) => setNome(e.target.value)}
+                      placeholder="Ex.: Ana Ferreira"
+                      className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal-soft"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-ink">Papel no projeto</label>
+                    <select
+                      value={papel}
+                      onChange={(e) => setPapel(e.target.value)}
+                      className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal-soft"
+                    >
+                      {PAPEIS.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-ink">E-mail</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="voce@empresa.com"
+                  className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal-soft"
+                />
+              </div>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-sm font-medium text-ink">Senha</label>
+                  {modo === 'entrar' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMostrarRecuperacao(true)
+                        setErro(null)
+                        setAviso(null)
+                      }}
+                      className="text-xs text-signal hover:underline"
+                    >
+                      Esqueci minha senha
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  placeholder="Mínimo de 6 caracteres"
+                  className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal-soft"
+                />
+              </div>
+
+              {erro && <p className="rounded-lg bg-signal-soft px-3 py-2 text-sm text-signal-strong">{erro}</p>}
+              {aviso && <p className="rounded-lg border border-line px-3 py-2 text-sm text-ink-soft">{aviso}</p>}
+
+              <button
+                type="submit"
+                disabled={enviando}
+                className="mt-2 w-full rounded-lg bg-signal px-4 py-2.5 text-sm font-medium text-white transition hover:bg-signal-strong disabled:opacity-60"
+              >
+                {enviando ? 'Aguarde...' : modo === 'entrar' ? 'Entrar' : 'Criar conta'}
+              </button>
+
+              <div className="relative flex items-center justify-center py-2">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-line" />
+                </div>
+                <span className="relative bg-surface px-2 text-xs text-ink-faint">ou</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleConvidado}
+                disabled={enviando || ehConvidado}
+                className="w-full rounded-lg border border-line px-4 py-2.5 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink disabled:opacity-60"
+              >
+                {ehConvidado ? 'Convidado ativo' : 'Entrar como convidado'}
+              </button>
+              <p className="text-center text-[11px] text-ink-faint">
+                Modo convidado: 30 minutos de uso, 1 projeto, sem exportação. Dados apagados ao sair.
+              </p>
+            </form>
+          )}
         </div>
       </div>
     </div>
@@ -105,8 +299,6 @@ function LogoMarca({ escura = false }: { escura?: boolean }) {
   )
 }
 
-// Elemento de assinatura visual do produto: uma linha que começa emaranhada
-// (a conversa) e termina organizada em nós e conectores (o processo).
 function SinaisEmTransformacao() {
   return (
     <svg viewBox="0 0 320 90" className="h-16 w-full max-w-xs opacity-90">

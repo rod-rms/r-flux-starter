@@ -1,9 +1,11 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { useProjetoStore } from '../../store/useProjetoStore'
+import { useAuth } from '../../contexts/AuthContext'
+import BannerConvidado from '../comum/BannerConvidado'
 
 export default function ShellPrincipal() {
   const usuario = useProjetoStore((s) => s.usuarioAtual)
-  const sair = useProjetoStore((s) => s.sair)
+  const { sair } = useAuth()
   const navegar = useNavigate()
 
   return (
@@ -27,8 +29,8 @@ export default function ShellPrincipal() {
               <p className="text-xs text-ink-faint">{usuario.papel}</p>
             </div>
             <button
-              onClick={() => {
-                sair()
+              onClick={async () => {
+                await sair()
                 navegar('/login')
               }}
               className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:border-line-strong hover:text-ink"
@@ -38,6 +40,7 @@ export default function ShellPrincipal() {
           </div>
         </div>
       </header>
+      <BannerConvidado />
       <main className="mx-auto max-w-6xl px-6 py-8">
         <Outlet />
       </main>

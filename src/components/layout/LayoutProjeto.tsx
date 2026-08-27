@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useProjetoStore } from '../../store/useProjetoStore'
 import { rotuloStatusProjeto } from '../../types/process'
+import BannerConvidado from '../comum/BannerConvidado'
 
 interface Etapa {
   numero: number
@@ -123,6 +124,7 @@ export default function LayoutProjeto() {
       </aside>
 
       <div className="flex min-h-screen flex-col overflow-hidden">
+        <BannerConvidado />
         <Outlet />
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useProjetoStore } from '../store/useProjetoStore'
+import { useAuth } from '../contexts/AuthContext'
 import { rotuloStatusProjeto } from '../types/process'
 
 const CORES_STATUS: Record<string, string> = {
@@ -19,6 +20,8 @@ const CORES_STATUS: Record<string, string> = {
 
 export default function ListaProjetos() {
   const projetos = useProjetoStore((s) => s.projetos)
+  const { ehConvidado } = useAuth()
+  const bloquearNovo = ehConvidado && projetos.length >= 1
 
   return (
     <div>
@@ -27,12 +30,21 @@ export default function ListaProjetos() {
           <h1 className="font-display text-2xl font-semibold text-ink">Projetos de mapeamento</h1>
           <p className="mt-1 text-sm text-ink-soft">Cada projeto reúne as fontes, o fluxo BPMN gerado e o histórico de validação de um processo.</p>
         </div>
-        <Link
-          to="/projetos/novo"
-          className="whitespace-nowrap rounded-lg bg-signal px-4 py-2.5 text-sm font-medium text-white transition hover:bg-signal-strong"
-        >
-          Novo projeto
-        </Link>
+        {bloquearNovo ? (
+          <span
+            className="cursor-not-allowed whitespace-nowrap rounded-lg bg-signal/40 px-4 py-2.5 text-sm font-medium text-white"
+            title="Convidados podem criar apenas 1 projeto."
+          >
+            Novo projeto
+          </span>
+        ) : (
+          <Link
+            to="/projetos/novo"
+            className="whitespace-nowrap rounded-lg bg-signal px-4 py-2.5 text-sm font-medium text-white transition hover:bg-signal-strong"
+          >
+            Novo projeto
+          </Link>
+        )}
       </div>
 
       {projetos.length === 0 ? (
@@ -42,9 +54,18 @@ export default function ListaProjetos() {
           <p className="mt-1.5 max-w-sm text-sm text-ink-soft">
             Crie um projeto e cole a transcrição de uma reunião para gerar o primeiro fluxo BPMN preliminar.
           </p>
-          <Link to="/projetos/novo" className="mt-5 rounded-lg bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-strong">
-            Criar meu primeiro projeto
-          </Link>
+          {bloquearNovo ? (
+            <span
+              className="mt-5 cursor-not-allowed rounded-lg bg-signal/40 px-4 py-2.5 text-sm font-medium text-white"
+              title="Convidados podem criar apenas 1 projeto."
+            >
+              Criar meu primeiro projeto
+            </span>
+          ) : (
+            <Link to="/projetos/novo" className="mt-5 rounded-lg bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-strong">
+              Criar meu primeiro projeto
+            </Link>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

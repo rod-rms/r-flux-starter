@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useProjetoStore } from '../../store/useProjetoStore'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   baixarArquivo,
   gerarBpmnXml,
@@ -16,12 +17,23 @@ export default function Exportar() {
   const projeto = useProjetoStore((s) => s.projetos.find((p) => p.id === id))
   const criarVersao = useProjetoStore((s) => s.criarVersao)
   const usuario = useProjetoStore((s) => s.usuarioAtual)
+  const { ehConvidado } = useAuth()
 
   const [resumoVersao, setResumoVersao] = useState('')
   const [oficial, setOficial] = useState(false)
   const [gerandoPng, setGerandoPng] = useState(false)
 
   if (!projeto || !id) return null
+  if (ehConvidado) {
+    return (
+      <div className="rounded-2xl border border-line bg-surface p-8 text-center">
+        <h1 className="font-display text-lg font-semibold text-ink">Exportação indisponível</h1>
+        <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
+          Usuários convidados não podem exportar arquivos. Crie uma conta para liberar esse recurso.
+        </p>
+      </div>
+    )
+  }
 
   const slug = projeto.nomeProcesso.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'processo'
 

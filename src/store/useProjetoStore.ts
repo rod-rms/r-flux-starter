@@ -66,8 +66,7 @@ interface EstadoStore {
   autenticado: boolean
 
   definirUsuario: (nome: string, papel: string) => void
-  entrar: (nome: string, papel: string) => void
-  sair: () => void
+  definirAutenticado: (valor: boolean) => void
 
   criarProjeto: (dados: Parameters<typeof novoProjetoBase>[0]) => string
   obterProjeto: (id: string) => Projeto | undefined
@@ -133,8 +132,8 @@ export const useProjetoStore = create<EstadoStore>()(
       autenticado: false,
 
       definirUsuario: (nome, papel) => set({ usuarioAtual: { nome, papel } }),
-      entrar: (nome, papel) => set({ usuarioAtual: { nome, papel }, autenticado: true }),
-      sair: () => set({ autenticado: false }),
+      definirAutenticado: (valor) =>
+        set(valor ? { autenticado: true } : { autenticado: false, usuarioAtual: { nome: '', papel: '' } }),
 
       criarProjeto: (dados) => {
         const projeto = novoProjetoBase(dados)
